@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宗教思想チャットボット</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">宗教思想チャットボット</h1>
+            <p class="mt-2 text-gray-600">あなたの問いに、二つの宗教がお答えします。</p>
+        </header>
+
+        <main class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+            <div class="space-y-6">
+                <div>
+                    <label for="question" class="block text-lg font-semibold text-gray-700 mb-2">質問を入力してください</label>
+                    <textarea id="question" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="例：人生の目的とは何ですか？"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="religion1" class="block text-lg font-semibold text-gray-700 mb-2">宗教 1</label>
+                        <select id="religion1" class="w-full p-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"></select>
+                    </div>
+                    <div>
+                        <label for="religion2" class="block text-lg font-semibold text-gray-700 mb-2">宗教 2</label>
+                        <select id="religion2" class="w-full p-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <button id="submitBtn" class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transition-transform transform hover:scale-105 duration-300 ease-in-out">
+                        この宗教に質問する
+                    </button>
+                </div>
+            </div>
+
+            <div id="result" class="mt-10 hidden">
+                <div class="border-b border-gray-200">
+                    <nav class="-mb-px flex space-x-6" aria-label="Tabs">
+                        <button id="tab1Btn" class="py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 tab-active" onclick="switchTab('tab1')">
+                            専門家による統合回答
+                        </button>
+                        <button id="tab2Btn" class="py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300" onclick="switchTab('tab2')">
+                            各宗教の代表者による回答
+                        </button>
+                    </nav>
+                </div>
+
+                <div id="loading" class="mt-8 flex flex-col items-center justify-center text-center hidden">
+                    <div class="loader"></div>
+                    <p class="mt-4 text-gray-600">AIが回答を生成しています。しばらくお待ちください...</p>
+                </div>
+                
+                <div id="error" class="mt-8 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg hidden"></div>
+
+                <div id="answers" class="mt-6">
+                    <div id="tab1Content" class="prose max-w-none">
+                        </div>
+                    <div id="tab2Content" class="hidden">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="prose max-w-none">
+                                <h3 id="religion1Name" class="text-xl font-semibold text-gray-900"></h3>
+                                <div id="answer1"></div>
+                            </div>
+                            <div class="prose max-w-none">
+                                <h3 id="religion2Name" class="text-xl font-semibold text-gray-900"></h3>
+                                <div id="answer2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="text-center mt-8 text-sm text-gray-500">
+            <p>&copy; 2024 宗教思想チャットボット. AIによる生成コンテンツです。</p>
+        </footer>
+    </div>
+
+    <script>
+        const religion1Select = document.getElementById('religion1');
+        const religion2Select = document.getElementById('religion2');
+        const questionInput = document.getElementById('question');
+        const submitBtn = document.getElementById('submitBtn');
+        const resultDiv = document.getElementById('result');
+        const loadingDiv = document.getElementById('loading');
+        const errorDiv = document.getElementById('error');
+        const answersDiv = document.getElementById('answers');
+        const tab1Content = document.getElementById('tab1Content');
+        const tab2Content = document.getElementById('tab2Content');
+        const tab1Btn = document.getElementById('tab1Btn');
+        const tab2Btn = document.getElementById('tab2Btn');
+        const answer1Div = document.getElementById('answer1');
+        const answer2Div = document.getElementById('answer2');
+        const religion1NameH3 = document.getElementById('religion1Name');
+        const religion2NameH3 = document.getElementById('religion2Name');
+
+        const religions = {
+            "キリスト教": ["カトリック", "プロテスタント", "東方正教会"],
+            "大乗仏教": ["華厳宗", "天台宗", "浄土宗", "禅宗", "真言宗", "浄土真宗", "日蓮宗"],
+            "その他": ["上座部仏教", "イスラム教", "ゾロアスター教", "ユダヤ教", "道教", "神道"]
+        };
+        
+        function populateSelector(selectElement) {
+            for (const group in religions) {
+                if (group === "その他") {
+                     religions[group].forEach(religion => {
+                        const option = document.createElement('option');
+                        option.value = religion;
+                        option.textContent = religion;
+                        selectElement.appendChild(option);
+                    });
+                } else {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = group;
+                    religions[group].forEach(religion => {
+                        const option = document.createElement('option');
+                        option.value = religion;
+                        option.textContent = religion;
+                        optgroup.appendChild(option);
+                    });
+                    selectElement.appendChild(optgroup);
+                }
+            }
+        }
+        
+        function initializeSelectors() {
+            populateSelector(religion1Select);
+            populateSelector(religion2Select);
+            religion1Select.value = "カトリック";
+            religion2Select.value = "浄土真宗";
+        }
+
+        function switchTab(tabId) {
+            if (tabId === 'tab1') {
+                tab1Content.classList.remove('hidden');
+                tab2Content.classList.add('hidden');
+                tab1Btn.classList.add('tab-active');
+                tab2Btn.classList.remove('tab-active');
+            } else {
+                tab1Content.classList.add('hidden');
+                tab2Content.classList.remove('hidden');
+                tab1Btn.classList.remove('tab-active');
+                tab2Btn.classList.add('tab-active');
+            }
+        }
+        
+        function formatResponse(text) {
+             if (!text || typeof text !== 'string') return '<p>有効な回答がありませんでした。</p>';
+            const sanitized = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            return sanitized
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .split('\n')
+                .filter(p => p.trim() !== '')
+                .map(p => `<p>${p.trim()}</p>`)
+                .join('');
+        }
+        
+        submitBtn.addEventListener('click', async () => {
+            const question = questionInput.value.trim();
+            const religion1 = religion1Select.value;
+            const religion2 = religion2Select.value;
+
+            if (!question) {
+                alert('質問を入力してください。');
+                return;
+            }
+            if (religion1 === religion2) {
+                alert('異なる宗教を選択してください。');
+                return;
+            }
+
+            resultDiv.classList.remove('hidden');
+            answersDiv.classList.add('hidden');
+            loadingDiv.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+            errorDiv.textContent = '';
+            switchTab('tab1');
+
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question, religion1, religion2 })
+                });
+                
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || `サーバーエラー: ${response.status}`);
+                }
+
+                tab1Content.innerHTML = formatResponse(data.integratedAnswer);
+                
+                religion1NameH3.textContent = `${religion1}の回答`;
+                answer1Div.innerHTML = formatResponse(data.answer1);
+                
+                religion2NameH3.textContent = `${religion2}の回答`;
+                answer2Div.innerHTML = formatResponse(data.answer2);
+
+                answersDiv.classList.remove('hidden');
+
+            } catch (err) {
+                errorDiv.textContent = `エラーが発生しました: ${err.message}`;
+                errorDiv.classList.remove('hidden');
+            } finally {
+                loadingDiv.classList.add('hidden');
+            }
+        });
+
+        initializeSelectors();
+    </script>
+</body>
+</html>
